@@ -115,6 +115,25 @@
   }
   .player-stage video { max-height: 500px; max-width: 100%; display: block; }
   .player-stage img { max-height: 440px; max-width: 100%; border-radius: 8px; display: block; }
+  .player-stage iframe { width: 100%; height: 480px; border: 0; display: block; background: #000; }
+  .play-cover-wrap {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 10px; overflow: hidden;
+  }
+  .play-cover-wrap:hover .play-cover-btn { transform: scale(1.08); background: rgba(253, 224, 71, 0.96); }
+  .play-cover-btn {
+    position: absolute; width: 70px; height: 70px; border-radius: 50%;
+    background: rgba(253, 224, 71, 0.88); color: #111827;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; padding-left: 4px; box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+    transition: transform 0.16s ease, background 0.16s ease; pointer-events: none;
+  }
+  .play-cover-hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.84); color: #fde047; font-size: 12px; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+    border: 1px solid rgba(253, 224, 71, 0.4);
+  }
   .dp-file { margin-top: 10px; font-size: 12px; color: #94a3b8; }
   .dp-caption { margin-top: 8px; font-size: 14px; color: #f1f5f9; white-space: pre-wrap; }
   .dp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -366,6 +385,25 @@ function barClassForTime(timeStr) {
   return 'bar-20';
 }
 
+const DRIVE_FILE_MAP = {
+  'krapow_bento_clean.mp4': '19Ld7xi2lEARh7f-f8LJmrP-BVoVFZUcv',
+  'egg_fried_rice_octopus_anim_1min.mp4': '1Z7gghkrnBQvK6wJFoMR5ZvOByqmFqP1i',
+  'egg_fried_rice_octopus_1min.mp4': '1m4cFtBsG1z6sadtrCdrk83_0CPYkV-A6',
+  'bear_tuna_mayo_onigiri_1min.mp4': '1N3_byX3CnkdFQP2Px4PM_tj-2S8ssg6G',
+  'bear_onigiri_bento_1min.mp4': '1jji6ggYNBqZ6XnyeKqnDAz2QfvFqvPFi',
+  '2026-12-12': '19Ld7xi2lEARh7f-f8LJmrP-BVoVFZUcv',
+  '2026-12-13': '1Z7gghkrnBQvK6wJFoMR5ZvOByqmFqP1i',
+  '2026-12-14': '1N3_byX3CnkdFQP2Px4PM_tj-2S8ssg6G'
+};
+
+function findDriveFileId(item) {
+  if (!item) return null;
+  if (item.driveId) return item.driveId;
+  if (item.file && DRIVE_FILE_MAP[item.file.toLowerCase()]) return DRIVE_FILE_MAP[item.file.toLowerCase()];
+  if (item.date && DRIVE_FILE_MAP[item.date]) return DRIVE_FILE_MAP[item.date];
+  return null;
+}
+
 function findMatchedLocalVideo(item) {
   if (!item) return null;
   if (dateVideoOverrides[item.date]) return dateVideoOverrides[item.date];
@@ -379,6 +417,7 @@ function findMatchedLocalVideo(item) {
     if (item.date && k.indexOf(item.date) !== -1) return { name: localVideoFiles[k].file.name, url: localVideoFiles[k].url };
     if (item.title && k.indexOf('krapow') !== -1 && item.title.indexOf('กะเพรา') !== -1) return { name: localVideoFiles[k].file.name, url: localVideoFiles[k].url };
     if (item.title && k.indexOf('octopus') !== -1 && (item.title.indexOf('ปลาหมึก') !== -1 || item.title.indexOf('ข้าวผัด') !== -1)) return { name: localVideoFiles[k].file.name, url: localVideoFiles[k].url };
+    if (item.title && k.indexOf('bear') !== -1 && (item.title.indexOf('หมี') !== -1 || item.title.indexOf('ข้าวปั้น') !== -1)) return { name: localVideoFiles[k].file.name, url: localVideoFiles[k].url };
   }
   return null;
 }
@@ -464,14 +503,37 @@ function openDetail(dateStr, scrollToPanel) {
 
   const stage = document.getElementById('playerStage');
   const matched = findMatchedLocalVideo(item);
+  const driveId = findDriveFileId(item);
   if (matched) {
     stage.innerHTML = `<video src="${matched.url}" controls playsinline></video>`;
     document.getElementById('dpFile').textContent = `ไฟล์: ${matched.name} (พร้อมเล่นจากโฟลเดอร์ในเครื่อง)`;
+  } else if (driveId) {
+    stage.innerHTML = `
+      <div class="play-cover-wrap" id="playCoverBtn" title="คลิกเพื่อเล่นคลิป">
+        <img src="${getCoverSrc(item)}" alt="${item.title}" />
+        <div class="play-cover-btn">▶</div>
+        <div class="play-cover-hint">▶ คลิกที่รูปเพื่อเล่นคลิป</div>
+      </div>
+    `;
+    document.getElementById('playCoverBtn').addEventListener('click', () => {
+      stage.innerHTML = `<iframe src="https://drive.google.com/file/d/${driveId}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+    });
+    document.getElementById('dpFile').textContent = `ไฟล์: ${item.file || 'Google Drive'} (คลิกที่รูปเพื่อเล่นคลิปจาก Google Drive ทันที หรือกด "Sync โฟลเดอร์ Cooking" เพื่อเล่นจากเครื่อง)`;
   } else {
-    stage.innerHTML = `<img src="${getCoverSrc(item)}" alt="${item.title}" />`;
+    stage.innerHTML = `
+      <div class="play-cover-wrap" id="pickCoverBtn" title="คลิกเพื่อเลือกไฟล์ .mp4 มาเล่น">
+        <img src="${getCoverSrc(item)}" alt="${item.title}" />
+        <div class="play-cover-btn" style="background:rgba(148,163,184,0.85);">📂</div>
+        <div class="play-cover-hint">ยังไม่มีคลิป — คลิกเพื่อเลือกไฟล์ .mp4</div>
+      </div>
+    `;
+    document.getElementById('pickCoverBtn').addEventListener('click', () => {
+      const inp = document.getElementById('singleVideoInput');
+      if (inp) inp.click();
+    });
     document.getElementById('dpFile').textContent = item.file
-      ? `ไฟล์: ${item.file} (กดปุ่ม "Sync โฟลเดอร์ Cooking" ด้านบน หรือ "เลือกไฟล์วิดีโอ .mp4" เพื่อเปิดเล่น)`
-      : 'ยังไม่มีไฟล์ .mp4 ที่ผูกไว้ (กด "เลือกไฟล์วิดีโอ .mp4" เพื่อเปิดเล่น)';
+      ? `ไฟล์: ${item.file} (กดที่รูป หรือกด "Sync โฟลเดอร์ Cooking" เพื่อเปิดเล่น)`
+      : 'ยังไม่มีไฟล์ .mp4 ที่ผูกไว้ (คลิกที่รูปเพื่อเลือกไฟล์วิดีโอ .mp4 มาเล่น)';
   }
 
   document.getElementById('dpCaption').textContent = item.caption || '-';
