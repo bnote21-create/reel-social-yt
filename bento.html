@@ -88,7 +88,11 @@
   }
   .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
   .badge-posted-ov {
-    position: absolute; top: 4px; right: 4px; background: rgba(253,224,71,0.95); color: #111827;
+    position: absolute; top: 4px; right: 4px; background: rgba(16,185,129,0.95); color: #052e16;
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+  }
+  .badge-wait-ov {
+    position: absolute; top: 4px; right: 4px; background: rgba(245,158,11,0.92); color: #111827;
     font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 4px;
   }
   .badge-mp4-ov {
@@ -138,10 +142,14 @@
   .dp-caption { margin-top: 8px; font-size: 14px; color: #f1f5f9; white-space: pre-wrap; }
   .dp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
   .dp-btn-posted {
-    border: 1px solid #334155; background: #1e2235; color: #e2e8f0; font-weight: 700; font-size: 13px;
+    border: 1px solid rgba(251, 191, 36, 0.5); background: #1e2235; color: #fde047; font-weight: 700; font-size: 13px;
     padding: 8px 16px; border-radius: 10px; cursor: pointer; font-family: inherit;
   }
-  .dp-btn-posted.active { background: #fde047; color: #111827; border-color: #fde047; }
+  .dp-btn-posted:hover:not(:disabled) { background: #2b3048; }
+  .dp-btn-posted.active, .dp-btn-posted:disabled {
+    background: #10b981; color: #052e16; border-color: #10b981;
+    cursor: not-allowed; opacity: 0.92;
+  }
   details.script-acc { margin-top: 12px; }
   details.script-acc summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #cbd5e1; user-select: none; }
   .script-box {
@@ -469,7 +477,7 @@ function renderCalendar() {
           </div>
           <div class="thumb-wrap">
             <img src="${getCoverSrc(item)}" alt="${item.title}" />
-            ${isPosted ? '<span class="badge-posted-ov">✓ โพสต์</span>' : ''}
+            ${isPosted ? '<span class="badge-posted-ov">✓ โพสต์แล้ว</span>' : '<span class="badge-wait-ov">รอโพสต์</span>'}
             ${hasLocalVid ? '<span class="badge-mp4-ov">▶ MP4</span>' : ''}
           </div>
           <div class="cell-title">${item.title}</div>
@@ -548,7 +556,9 @@ function openDetail(dateStr, scrollToPanel) {
   const postBtn = document.getElementById('btnMarkPosted');
   const isPosted = !!postedMap[dateStr];
   postBtn.classList.toggle('active', isPosted);
-  postBtn.textContent = isPosted ? 'โพสต์แล้ว ✓' : 'โพสต์แล้ว';
+  postBtn.disabled = isPosted;
+  postBtn.textContent = isPosted ? '✅ โพสต์แล้ว' : '⏳ รอโพสต์';
+  postBtn.title = isPosted ? 'โพสต์ไปแล้ว (ไม่สามารถกดโพสต์ซ้ำได้)' : 'คลิกเพื่อยืนยันว่าโพสต์คลิปนี้แล้ว';
 
   const panel = document.getElementById('detailPanel');
   panel.classList.add('open');
@@ -612,11 +622,15 @@ document.getElementById('btnCopyScript').addEventListener('click', () => {
 });
 document.getElementById('btnMarkPosted').addEventListener('click', () => {
   if (!selectedDate) return;
-  postedMap[selectedDate] = !postedMap[selectedDate];
+  if (postedMap[selectedDate]) return;
+  const item = items.find(x => x.date === selectedDate);
+  const label = item ? item.title : selectedDate;
+  if (!confirm(`ยืนยันว่าโพสต์คลิป "${label}" แล้ว?\n(เมื่อยืนยันแล้วจะล็อกไม่ให้กดโพสต์ซ้ำ)`)) return;
+  postedMap[selectedDate] = true;
   savePosted();
   renderCalendar();
   openDetail(selectedDate, false);
-  showToast(postedMap[selectedDate] ? 'บันทึกสถานะ "โพสต์แล้ว"' : 'ยกเลิกสถานะโพสต์แล้ว');
+  showToast('✅ บันทึกสถานะ "โพสต์แล้ว" เรียบร้อย');
 });
 
 document.getElementById('prevMonth').addEventListener('click', () => {
