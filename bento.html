@@ -357,7 +357,23 @@ function buildSvgCover(item) {
 }
 
 function getCoverSrc(item) {
-  return item.cover ? item.cover : buildSvgCover(item);
+  if (item && item.cover) return item.cover;
+  const did = (typeof findDriveFileId === 'function') ? findDriveFileId(item) : (item && item.driveId);
+  if (did) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(did) + '&sz=w600';
+  return buildSvgCover(item);
+}
+
+function handleCoverError(img, dateStr) {
+  if (!img || img.dataset.fbDone) return;
+  const item = items.find(x => x.date === dateStr);
+  const did = item ? findDriveFileId(item) : null;
+  if (did && !img.dataset.lhTried) {
+    img.dataset.lhTried = '1';
+    img.src = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(did) + '=w600';
+    return;
+  }
+  img.dataset.fbDone = '1';
+  if (item) img.src = buildSvgCover(item);
 }
 
 function migrateSavedItems(arr) {
@@ -505,7 +521,7 @@ function renderCalendar() {
             <span class="cell-time ${isReady ? '' : 'wait'}">${item.time || '12:00'}</span>
           </div>
           <div class="thumb-wrap">
-            <img src="${getCoverSrc(item)}" alt="${item.title}" />
+            <img src="${getCoverSrc(item)}" alt="${item.title}" referrerpolicy="no-referrer" onerror="handleCoverError(this, '${item.date}')" />
             ${isPosted ? '<span class="badge-posted-ov">✓ โพสต์แล้ว</span>' : '<span class="badge-wait-ov">รอโพสต์</span>'}
             ${hasLocalVid ? '<span class="badge-mp4-ov">▶ MP4</span>' : ''}
           </div>
@@ -547,7 +563,7 @@ function openDetail(dateStr, scrollToPanel) {
   } else if (driveId) {
     stage.innerHTML = `
       <div class="play-cover-wrap" id="playCoverBtn" title="คลิกเพื่อเล่นคลิป">
-        <img src="${getCoverSrc(item)}" alt="${item.title}" />
+        <img src="${getCoverSrc(item)}" alt="${item.title}" referrerpolicy="no-referrer" onerror="handleCoverError(this, '${item.date}')" />
         <div class="play-cover-btn">▶</div>
         <div class="play-cover-hint">▶ คลิกที่รูปเพื่อเล่นคลิป</div>
       </div>
