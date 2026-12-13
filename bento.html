@@ -357,9 +357,9 @@ function buildSvgCover(item) {
 }
 
 function getCoverSrc(item) {
-  if (item && item.cover) return item.cover;
   const did = (typeof findDriveFileId === 'function') ? findDriveFileId(item) : (item && item.driveId);
   if (did) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(did) + '&sz=w600';
+  if (item && item.cover) return item.cover;
   return buildSvgCover(item);
 }
 
@@ -373,6 +373,7 @@ function handleCoverError(img, dateStr) {
     return;
   }
   img.dataset.fbDone = '1';
+  if (item && item.cover) { img.src = item.cover; return; }
   if (item) img.src = buildSvgCover(item);
 }
 
